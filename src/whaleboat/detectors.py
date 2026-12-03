@@ -28,7 +28,13 @@ class FasterRCNN(nn.Module):
     kind = 'faster_rcnn'
 
     def __init__(
-        self, img_size, min_anchor=32, trainable_layers=3, pretrained=True, detections_per_img=100
+        self,
+        img_size,
+        min_anchor=32,
+        trainable_layers=3,
+        pretrained=True,
+        detections_per_img=100,
+        in_channels=3,
     ):
         super().__init__()
         from torchvision.models.detection import (
@@ -41,6 +47,15 @@ class FasterRCNN(nn.Module):
         anchors = AnchorGenerator(
             tuple((min_anchor * 2**i,) for i in range(5)), ((0.5, 1.0, 2.0),) * 5
         )
+        # 4-channel normalization (reuses Red's ImageNet stats for NIR)
+        norm_kw = (
+            {
+                'image_mean': [0.485, 0.456, 0.406, 0.485],
+                'image_std': [0.229, 0.224, 0.225, 0.229],
+            }
+            if in_channels == 4
+            else {}
+        )
         self.model = fasterrcnn_resnet50_fpn_v2(
             weights=FasterRCNN_ResNet50_FPN_V2_Weights.COCO_V1 if pretrained else None,
             weights_backbone=None,
@@ -51,7 +66,28 @@ class FasterRCNN(nn.Module):
             # Keep weak detections: the operating threshold is chosen later, for recall.
             box_score_thresh=0.001,
             box_detections_per_img=detections_per_img,
+            **norm_kw,
         )
+        if in_channels != 3:
+            old_conv = self.model.backbone.body.conv1
+            new_conv = nn.Conv2d(
+                in_channels,
+                old_conv.out_channels,
+                kernel_size=old_conv.kernel_size,
+                stride=old_conv.stride,
+                padding=old_conv.padding,
+                bias=old_conv.bias is not None,
+            )
+            with torch.no_grad():
+                new_conv.weight[:, :3] = old_conv.weight
+                # Initialize NIR channel (index 3) from Red (index 0)
+                new_conv.weight[:, 3:] = old_conv.weight[:, :1]
+                if old_conv.bias is not None:
+                    new_conv.bias.copy_(old_conv.bias)
+            # Ensure conv1 stays trainable even when trainable_layers < 5
+            new_conv.weight.requires_grad = True
+            self.model.backbone.body.conv1 = new_conv
+
         # Same 3 aspect ratios per location as COCO, so the pretrained RPN head still fits.
         self.model.rpn.anchor_generator = anchors
         in_features = self.model.roi_heads.box_predictor.cls_score.in_features
@@ -184,13 +220,14 @@ class Detr(nn.Module):
         return self.decode(self.raw(images))
 
 
-def build_detector(kind, img_size, params, pretrained=True, detr_checkpoint=None):
+def build_detector(kind, img_size, params, pretrained=True, detr_checkpoint=None, in_channels=3):
     if kind == 'faster_rcnn':
         return FasterRCNN(
             img_size,
             min_anchor=params.get('min_anchor', 32),
             trainable_layers=params.get('trainable_layers', 3),
             pretrained=pretrained,
+            in_channels=in_channels,
         )
     if kind == 'detr':
         kw = {'checkpoint': detr_checkpoint} if detr_checkpoint else {}

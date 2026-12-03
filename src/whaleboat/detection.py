@@ -121,35 +121,47 @@ def count_points(chips):
 # ---------------------------------------------------------------- image cache
 
 
-def stretch_to_uint8(chip, band_lo, band_hi):
-    """(4, H, W) uint16 -> (3, H, W) uint8 RGB with the fixed per-band training stretch."""
-    lo = np.asarray(band_lo, np.float32)[RGB_BANDS, None, None]
-    hi = np.asarray(band_hi, np.float32)[RGB_BANDS, None, None]
-    rgb = (chip[RGB_BANDS].astype(np.float32) - lo) / (hi - lo)
-    return (np.clip(rgb, 0, 1) * 255).round().astype(np.uint8)
+def stretch_to_uint8(chip, band_lo, band_hi, bands=RGB_BANDS):  # <-- added bands=RGB_BANDS
+    """(4, H, W) uint16 -> (C, H, W) uint8 with the fixed per-band training stretch."""
+    bands = list(bands)  # <-- ensures indexing works for tuples or lists
+    lo = np.asarray(band_lo, np.float32)[bands, None, None]  # <-- RGB_BANDS -> bands
+    hi = np.asarray(band_hi, np.float32)[bands, None, None]  # <-- RGB_BANDS -> bands
+    out = (chip[bands].astype(np.float32) - lo) / (hi - lo)  # <-- RGB_BANDS -> bands
+    return (np.clip(out, 0, 1) * 255).round().astype(np.uint8)
 
 
 class ChipCache(dict):
-    """name -> (3, 500, 500) uint8 RGB, read once into memory (~0.75 MB per chip).
+    """name -> (C, 500, 500) uint8, read once into memory (~0.75-1.0 MB per chip).
 
     Hyperparameter search trains many short models; re-reading GeoTIFFs every epoch would make
-    the disk, not the GPU, the bottleneck. NIR is not used: both detectors start from
+    the disk, not the GPU, the bottleneck. : both detectors start from
     COCO-pretrained RGB weights.
+
     """
 
-    def __init__(self, chips, band_lo, band_hi, workers=8):
+    def __init__(self, chips, band_lo, band_hi, bands=RGB_BANDS, workers=8):  # <-- added bands
         super().__init__()
+        self.bands = list(bands)  # <-- save bands so .add() remembers it
         todo = [c for c in chips if c['name'] not in self]
 
         def load(c):
-            return c['name'], stretch_to_uint8(read_chip(c['path']), band_lo, band_hi)
+            return c['name'], stretch_to_uint8(
+                read_chip(c['path']), band_lo, band_hi, bands=self.bands  # <-- pass bands
+            )
 
         with ThreadPoolExecutor(workers) as ex:
             for name, img in ex.map(load, todo):
                 self[name] = img
 
     def add(self, chips, band_lo, band_hi):
-        self.update(ChipCache([c for c in chips if c['name'] not in self], band_lo, band_hi))
+        self.update(
+            ChipCache(
+                [c for c in chips if c['name'] not in self],
+                band_lo,
+                band_hi,
+                bands=self.bands,  # <-- pass saved bands
+            )
+        )
 
 
 # ---------------------------------------------------------------- augmentation
@@ -186,8 +198,8 @@ def _smooth_field(h, w, cells=4):
 
 
 def weather_aug(img, p=0.5):
-    """Photometric changes that mimic conditions across SkySat captures. img: (3, H, W) in [0, 1].
-
+    """Photometric changes that mimic conditions across SkySat captures. img: (C, H, W) in [0, 1].
+    
     - haze: blend toward a bright, slightly blue veil, uniform or patchy
     - sun glint: bright low-frequency patches added to the water
     - exposure: brightness, contrast and gamma (sun elevation, view angle)
@@ -196,9 +208,10 @@ def weather_aug(img, p=0.5):
     Each is applied independently with probability p. This is the only thing switched off in the
     weather-augmentation ablation.
     """
-    _, h, w = img.shape
+    c, h, w = img.shape  # <-- grab channel count `c` instead of ignoring it with `_`
     if random.random() < p:  # haze
-        veil = torch.tensor([0.80, 0.82, 0.88]).view(3, 1, 1) * random.uniform(0.85, 1.1)
+        veil_vals = [0.80, 0.82, 0.88, 0.80][:c]  # <-- 3 values for RGB, 4 for RGB+NIR
+        veil = torch.tensor(veil_vals).view(c, 1, 1) * random.uniform(0.85, 1.1)  # <-- 3 -> c
         a = random.uniform(0.1, 0.45)
         amount = a * (_smooth_field(h, w) if random.random() < 0.5 else torch.ones(1, h, w))
         img = img * (1 - amount) + veil * amount
@@ -208,14 +221,14 @@ def weather_aug(img, p=0.5):
         img = (img - 0.5) * random.uniform(0.7, 1.3) + 0.5 + random.uniform(-0.1, 0.1)
         img = img.clamp(0, 1) ** random.uniform(0.75, 1.33)
     if random.random() < p:  # color cast
-        img = img * torch.empty(3, 1, 1).uniform_(0.9, 1.1)
+        img = img * torch.empty(c, 1, 1).uniform_(0.9, 1.1)  # <-- 3 -> c
     if random.random() < p:  # noise, sometimes after a slight blur
         if random.random() < 0.5:
             k = torch.tensor([0.25, 0.5, 0.25])
             img = F.conv2d(
                 F.pad(img[None], (1, 1, 1, 1), mode='replicate'),
-                (k[:, None] * k[None, :]).expand(3, 1, 3, 3),
-                groups=3,
+                (k[:, None] * k[None, :]).expand(c, 1, 3, 3),  # <-- 3 -> c
+                groups=c,  # <-- 3 -> c
             )[0]
         img = img + torch.randn_like(img) * random.uniform(0.005, 0.03)
     return img.clamp(0, 1)
