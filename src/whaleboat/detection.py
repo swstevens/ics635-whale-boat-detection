@@ -146,7 +146,10 @@ class ChipCache(dict):
 
         def load(c):
             return c['name'], stretch_to_uint8(
-                read_chip(c['path']), band_lo, band_hi, bands=self.bands  # <-- pass bands
+                read_chip(c['path']),
+                band_lo,
+                band_hi,
+                bands=self.bands,  # <-- pass bands
             )
 
         with ThreadPoolExecutor(workers) as ex:
@@ -199,7 +202,7 @@ def _smooth_field(h, w, cells=4):
 
 def weather_aug(img, p=0.5):
     """Photometric changes that mimic conditions across SkySat captures. img: (C, H, W) in [0, 1].
-    
+
     - haze: blend toward a bright, slightly blue veil, uniform or patchy
     - sun glint: bright low-frequency patches added to the water
     - exposure: brightness, contrast and gamma (sun elevation, view angle)
