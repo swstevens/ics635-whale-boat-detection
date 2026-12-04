@@ -1,7 +1,7 @@
 [project]
 name = "ics635-whale-boat-detection"
 version = "0.1.0"
-description = "Water, whale and boat classification of Planet SkySat image chips"
+description = "Whale and boat detection in Planet SkySat imagery"
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "torch>=2.1",
@@ -17,10 +17,13 @@ dependencies = [
     "ipykernel",
     "transformers>=5.20.2",
     "scipy>=1.15.3",
+    "optuna>=5.0.0",
 ]
 
 [dependency-groups]
 dev = ["ruff", "pre-commit", "nbstripout"]
+# scripts/ that build and check the SkySat chips from the source scenes and shapefiles.
+data = ["pyshp", "pandas"]
 
 # PyPI only has CPU builds of PyTorch for Windows, so on Windows and Linux torch and torchvision
 # come from PyTorch's CUDA 12.6 index instead. cu126 runs on drivers that support CUDA 12.x
