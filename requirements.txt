@@ -13,12 +13,14 @@
 torch>=2.1
 timm>=1.0
 einops==0.8.2
+transformers>=5.20.2   # DETR in train_chip_detector.ipynb
 
 # Data and evaluation
 numpy
 matplotlib
 scikit-learn
 rasterio
+scipy                  # mask -> box conversion in train_chip_detector.ipynb
 
 # Drive access in data_ingester.ipynb
 google-api-python-client

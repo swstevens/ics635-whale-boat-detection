@@ -5,6 +5,7 @@ description = "Water, whale and boat classification of Planet SkySat image chips
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "torch>=2.1",
+    "torchvision",
     "timm>=1.0",
     "einops",
     "numpy",
@@ -14,10 +15,25 @@ dependencies = [
     "google-api-python-client",
     "jupyter",
     "ipykernel",
+    "transformers>=5.20.2",
+    "scipy>=1.15.3",
 ]
 
 [dependency-groups]
 dev = ["ruff", "pre-commit", "nbstripout"]
+
+# PyPI only has CPU builds of PyTorch for Windows, so on Windows and Linux torch and torchvision
+# come from PyTorch's CUDA 12.6 index instead. cu126 runs on drivers that support CUDA 12.x
+# (it fails on a 12.2 driver without the CUDA_MODULE_LOADING workaround in the notebooks).
+# There are no Mac builds on that index, so Macs still get the PyPI build.
+[tool.uv.sources]
+torch = { index = "pytorch-cu126", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }
+torchvision = { index = "pytorch-cu126", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
 
 [tool.ruff]
 line-length = 100

@@ -33,6 +33,9 @@ Without uv, follow the steps at the top of `requirements.txt`.
    still train.
 3. **Train.** Run `notebooks/train_chip_classifier.ipynb`. It saves each model's best weights to
    `checkpoints/` and ends with a comparison table.
+4. **Detect (optional).** Run `notebooks/train_chip_detector.ipynb`. It fine-tunes Conditional DETR
+   to draw whale and boat boxes, labels each chip from its boxes, and reports scores on the same test
+   chips as the classifier. It's much slower than the classifiers, so use a GPU if you can.
 
 ## Code style
 
@@ -49,7 +52,8 @@ lines), catches unused imports and undefined names, and sorts imports.
 ```
 ├── notebooks/
 │   ├── data_ingester.ipynb          downloads chips and masks from Google Drive
-│   └── train_chip_classifier.ipynb  trains and compares the three models
+│   ├── train_chip_classifier.ipynb  trains and compares the three models
+│   └── train_chip_detector.ipynb    Conditional DETR boxes -> chip labels
 ├── satvit/            SatViT-V2 encoder code (see satvit/README.md for the weights)
 ├── checkpoints/       model weights (git-ignored)
 └── data/              imagery (git-ignored)
