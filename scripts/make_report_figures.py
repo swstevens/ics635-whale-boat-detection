@@ -67,6 +67,14 @@ CURVE = dict(
     val_boat_ap=[0.925, 0.926, 0.922, 0.940],
 )
 
+# Section 13b: test whale AP of single models and of soft-vote ensembles built from them.
+ENSEMBLE_CHECK = {
+    'Faster R-CNN alone\n(3 seeds)': [0.466, 0.512, 0.401],
+    'DETR alone\n(1 run)': [0.456],
+    'CNN + CNN\n(3 seed pairs)': [0.528, 0.489, 0.494],
+    'CNN + DETR\n(3 pairs)': [0.536, 0.556, 0.504],
+}
+
 # Sections 7-8: whale recall at the 'find' cutoff by subgroup (test), with whale counts.
 CONDITIONS = {
     'Calm water': (31, {'Faster R-CNN': 0.61, 'Conditional DETR': 0.55, 'Ensemble': 0.71}),
@@ -586,6 +594,41 @@ def fig_soft_vote():
     save(fig, 'fig7_soft_vote.png')
 
 
+# ------------------------------------------------------------------ fig 8: ensemble check
+def fig_ensemble_check():
+    style = {
+        'Faster R-CNN alone': dict(color=COLOR['Faster R-CNN'], mfc=COLOR['Faster R-CNN']),
+        'DETR alone': dict(color=COLOR['Conditional DETR'], mfc=COLOR['Conditional DETR']),
+        'CNN + CNN': dict(color=COLOR['Ensemble'], mfc='white'),
+        'CNN + DETR': dict(color=COLOR['Ensemble'], mfc=COLOR['Ensemble']),
+    }
+    names = list(ENSEMBLE_CHECK)
+    fig, ax = plt.subplots(figsize=(5.2, 2.6))
+    y = np.arange(len(names))[::-1]
+    for yi, n in zip(y, names):
+        vals = ENSEMBLE_CHECK[n]
+        st = style[n.split('\n')[0]]
+        if len(vals) > 1:
+            ax.plot(
+                [min(vals), max(vals)], [yi, yi], color=GRID, lw=4, solid_capstyle='round', zorder=1
+            )
+            m = np.mean(vals)
+            ax.plot([m, m], [yi - 0.25, yi + 0.25], color=INK, lw=1.4, zorder=2)
+            ax.text(max(vals) + 0.012, yi, f'mean {m:.2f}', va='center', fontsize=7.2, color=INK)
+        else:
+            ax.text(vals[0] + 0.012, yi, f'{vals[0]:.2f}', va='center', fontsize=7.2, color=INK)
+        for v in vals:
+            ax.plot(v, yi, 'o', ms=7.5, mec=st['color'], mfc=st['mfc'], mew=1.6, zorder=3)
+    ax.set_yticks(y, names)
+    ax.set_xlim(0.36, 0.62)
+    ax.set_ylim(-0.6, len(names) - 0.4)
+    ax.set_xlabel(f'whale AP, test split ({TEST_WHALES} whales)')
+    ax.set_title('Soft voting raises and steadies whale AP', loc='left')
+    ax.grid(axis='y', visible=False)
+    fig.tight_layout()
+    save(fig, 'fig8_ensemble_check.png')
+
+
 if __name__ == '__main__':
     fig_pipeline()
     fig_main()
@@ -594,3 +637,4 @@ if __name__ == '__main__':
     fig_ablations()
     fig_conditions()
     fig_soft_vote()
+    fig_ensemble_check()

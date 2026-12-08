@@ -176,6 +176,16 @@ Paired single-seed test (seed 42 vs seed 42): whale AP +0.05 [−0.09, 0.17], re
   false alarm per km². The AP gain is borderline.
 - The +0.07 is about one seed-SD of Faster R-CNN's test AP, and the ensemble was built from one
   seed of each model. "Suggestive, not conclusive."
+- **Follow-up check across seeds (section 13b of the notebook, fig 8):**
+
+  | Ensemble | Comparisons with a gain | Mean whale AP gain ± SD | CI excludes 0 | Ensemble AP range |
+  |---|---|---|---|---|
+  | Faster R-CNN seed k + DETR (3) | 3 of 3 | +0.073 ± 0.029 | 1 of 3 | 0.50–0.56 |
+  | Faster R-CNN + Faster R-CNN (3 pairs, 6 comparisons) | 5 of 6 | +0.044 ± 0.044 | 2 of 6 | 0.49–0.53 |
+  | Single Faster R-CNN (3 seeds) | — | — | — | 0.40–0.51 |
+
+  Soft voting reliably helps and makes results steadier. Most of the gain comes from averaging any
+  two models; pairing with DETR adds ~0.03, which fits complementary errors but is within noise.
 - Biggest gains by condition: medium-rough water 0.38 vs 0.19, calm 0.71 vs 0.61, mid sun 0.74 vs
   0.59.
 
