@@ -42,9 +42,8 @@ SEEDS = {
     'RGB': {42: (0.442, 0.466), 1: (0.449, 0.512), 2: (0.434, 0.401)},
     'RGB+NIR': {42: (0.409, 0.519), 1: (0.396, 0.441), 2: (0.426, 0.501)},
 }
-# Joe's RGB+NIR run (seed 42, other machine). Test value from his own evaluation notebook;
-# replace with section 13's 'other machine' row after the evaluation that includes it.
-JOE = (0.491, 0.55)
+# Joe's RGB+NIR run (seed 42, other machine): section 13's 'other machine' row.
+JOE = (0.491, 0.546)
 
 # Paired differences [95% CI], each at its own 'find' cutoff (sections 11, 12, 12b).
 ABLATIONS = {

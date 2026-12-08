@@ -139,8 +139,8 @@ One SkySat scene is ~65 km², so 1 false alarm/km² ≈ 65 per scene.
 |---|---|---|---|
 | Test whale AP (3 seeds) | 0.46 ± 0.06 | 0.49 ± 0.04 | No difference beyond seed noise |
 | Val whale AP (3 seeds) | 0.44 ± 0.01 | 0.41 ± 0.02 | NIR slightly *lower* on validation |
-| Recall at find cutoff | 0.36 ± 0.08 | 0.59 ± 0.05 | **Consistently higher** (all 3 seeds) |
-| Precision at find cutoff | 0.55 ± 0.20 | 0.33 ± 0.06 | Consistently lower |
+| Recall at find cutoff | 0.36 ± 0.08 | 0.59 ± 0.05 | Higher in all 3 local runs, not in Joe's |
+| Precision at find cutoff | 0.55 ± 0.20 | 0.33 ± 0.06 | Lower in all 3 local runs, not in Joe's |
 | Whale FA/km² at find cutoff | 1.1 ± 0.8 | 3.8 ± 0.7 | ~3x |
 
 Paired single-seed test (seed 42 vs seed 42): whale AP +0.05 [−0.09, 0.17], recall +0.15
@@ -153,10 +153,15 @@ Paired single-seed test (seed 42 vs seed 42): whale AP +0.05 [−0.09, 0.17], re
   are close (recall 0.78 vs 0.74).
 - Where NIR's extra recall shows on test: calm water (0.74 vs 0.61) and medium water (0.33 vs
   0.19), seed 42.
-- **Joe's earlier run** (his machine, seed 42) reported val 0.49 / test 0.55. That is within the
-  range the local repeats span on test (0.44–0.52) and above all three on validation. Conclusion:
-  a favorable draw, not a different result. We don't know whether it was his only run (worth
-  asking).
+- **Joe's run, re-evaluated here from his checkpoint** (his machine, same code, split, settings
+  and seed 42 as the local `frcnn_rgbnir`): val whale AP 0.491, test 0.546, recall 0.46, precision
+  0.68, 0.69 false alarms/km² at the find cutoff. It is the best of all seven Faster R-CNN runs on
+  both splits, and unlike the local NIR runs it lands at a precise, low-false-alarm operating point.
+- **With all four NIR runs:** test whale AP 0.50 ± 0.05 vs RGB 0.46 ± 0.06, a gap smaller than the
+  run-to-run spread. Conclusion: no reliable NIR effect on AP *or* on the operating point; Joe's
+  run is a favorable draw. Same code and seed on two machines gave val 0.41 vs 0.49: GPU
+  nondeterminism and library versions make runs irreproducible across machines (Reproducibility).
+  Still worth asking him whether it was his only run.
 - A plausible but untested explanation for the lack of gain: water absorbs NIR, so it helps
   only for surfaced animals, and the new first-layer weights must be learned from ~1,400 chips.
 
