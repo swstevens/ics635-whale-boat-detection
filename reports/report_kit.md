@@ -106,13 +106,16 @@ groups (500 resamples).
 - Counting: all models undercount (37–45 predicted vs 54 true); about half the captures are
   counted exactly.
 
-**Ablations (fig 5), each with everything else fixed:**
+**Ablations (fig 5, top two rows): one design choice changed, everything else fixed.**
 - Weather aug (DETR): whale AP −0.003 [−0.08, 0.07]; whale false alarms −0.63/km² [−1.30, −0.10].
 - NIR input (Faster R-CNN; 3 local seeds + Joe's run): test whale AP 0.50 ± 0.05 (4 runs) vs
   RGB 0.46 ± 0.06 (3 runs), within run-to-run spread: no reliable gain. The 3 local NIR runs found
   more whales (recall 0.59 vs 0.36) at ~3x false alarms, but Joe's NIR run went the other way
   (recall 0.46, precision 0.68), so the operating-point shift isn't reliable either. His run
   (val 0.49, test 0.55) is the best of 7 Faster R-CNN runs: a favorable draw.
+
+**Ensemble (fig 5 bottom row, fig 8): a method comparison, not an ablation; report it with the
+main results.**
 - Ensemble vs Faster R-CNN: whale AP +0.07 [−0.002, 0.13], recall +0.13 [0.02, 0.26].
 - **Ensemble across seeds, with a control (fig 8).** CNN + DETR beats its own Faster R-CNN in
   3 of 3 pairs (mean +0.073 ± 0.029 AP); a CNN + CNN control (two Faster R-CNN seeds) gains in 5 of
@@ -126,7 +129,7 @@ groups (500 resamples).
 Val ≈ test for every model.
 
 **Label as development vs final:** the learning curve and seed validation numbers are development
-(validation split); everything in the main results table and the ablations is test.
+(validation split); everything in the main results table, the ablations and the ensemble comparison is test.
 
 ## 8. Limitations and error analysis
 
@@ -206,10 +209,12 @@ training seeds (same split, data and settings), on validation (59 whales) and te
 Bars: mean. Diamond: an earlier RGB+NIR run with the same code and seed on another machine
 (val 0.49 vs 0.41 locally). Test AP varies by ±0.05 from training randomness alone.
 
-**Fig 5 (`fig5_ablations.png`).** Paired differences on the test split (54 whales), each at its
-model's own 'find' cutoff, 95% bootstrap CI over location groups. Weather augmentation: no AP
-change, fewer false alarms. NIR input and soft voting: more whales found, more false alarms, no
-reliable AP change. One training seed per arm.
+**Fig 5 (`fig5_paired_comparisons.png`).** Paired comparisons on the test split (54 whales), each
+at its model's own 'find' cutoff, 95% bootstrap CI over location groups; one training seed (42) per
+arm. Top two rows are ablations (one design choice changed): weather augmentation gives no AP
+change and fewer false alarms; NIR input finds more whales at more false alarms in this seed (not
+in every seed, fig 4). Bottom row compares the soft-vote ensemble with its Faster R-CNN member:
+more whales found, no reliable AP change in a single pair (see fig 8 across seeds).
 
 **Fig 6 (`fig6_conditions.png`).** Whale recall at the 'find' cutoff by water roughness and
 annotator certainty (test split; n = whales per row). 'Possible' whales are separate chips never

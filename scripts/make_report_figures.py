@@ -46,7 +46,7 @@ SEEDS = {
 JOE = (0.491, 0.546)
 
 # Paired differences [95% CI], each at its own 'find' cutoff (sections 11, 12, 12b).
-ABLATIONS = {
+PAIRED = {
     'Weather augmentation\n(DETR: with - without)': dict(
         ap=(-0.003, -0.083, 0.067), rec=(0.037, -0.082, 0.152), fa=(-0.63, -1.30, -0.10)
     ),
@@ -447,20 +447,21 @@ def fig_seeds():
     save(fig, 'fig4_seed_spread.png')
 
 
-# ------------------------------------------------------------------ fig 5: ablations
-def fig_ablations():
+# ------------------------------------------------------------------ fig 5: paired comparisons
+# Two ablations (weather, NIR) and one method comparison (ensemble), same paired design.
+def fig_paired():
     metrics = [
         ('ap', 'Whale AP', '{:+.2f}'),
         ('rec', "Whale recall ('find')", '{:+.2f}'),
         ('fa', "Whale false alarms/km² ('find')", '{:+.1f}'),
     ]
-    names = list(ABLATIONS)
+    names = list(PAIRED)
     fig, axes = plt.subplots(1, 3, figsize=(7.5, 2.5), sharey=True)
     y = np.arange(len(names))[::-1]
     for ax, (key, label, f) in zip(axes, metrics):
         ax.axvline(0, color=INK2, lw=0.9)
         for yi, n in zip(y, names):
-            v, lo, hi = ABLATIONS[n][key]
+            v, lo, hi = PAIRED[n][key]
             sig = lo > 0 or hi < 0
             ax.plot([lo, hi], [yi, yi], color=INK, lw=1.8, solid_capstyle='round')
             ax.plot(v, yi, 'o', ms=7, mew=1.4, color=INK, mfc=INK if sig else 'white')
@@ -469,7 +470,7 @@ def fig_ablations():
         ax.set_title(label, loc='left', fontsize=8.5)
         ax.set_xlabel('difference')
         ax.grid(axis='y', visible=False)
-        span = max(abs(ABLATIONS[n][key][i]) for n in names for i in (1, 2)) * 1.15
+        span = max(abs(PAIRED[n][key][i]) for n in names for i in (1, 2)) * 1.15
         ax.set_xlim(-span, span)
     axes[0].set_yticks(y, names)
     axes[0].set_ylim(-0.6, len(names) - 0.35)
@@ -482,7 +483,7 @@ def fig_ablations():
         color=INK2,
     )
     fig.tight_layout()
-    save(fig, 'fig5_ablations.png')
+    save(fig, 'fig5_paired_comparisons.png')
 
 
 # ------------------------------------------------------------------ fig 6: conditions
@@ -633,7 +634,7 @@ if __name__ == '__main__':
     fig_main()
     fig_learning_curve()
     fig_seeds()
-    fig_ablations()
+    fig_paired()
     fig_conditions()
     fig_soft_vote()
     fig_ensemble_check()
