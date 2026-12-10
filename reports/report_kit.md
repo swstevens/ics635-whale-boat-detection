@@ -137,13 +137,12 @@ Observed (with evidence):
 - **Rough water:** recall 19–38% on medium-rough vs 55–74% on calm (21 vs 31 whales).
 - **Uncertain whales:** Faster R-CNN finds 69% of clear whales and 37% of likely ones.
 - **Misses** are faint, partly submerged animals and whales in glint (fig: missed whales).
-- **Whale vs boat confusion is small and label-related:** 7 of 54 test whales (Faster R-CNN; 4 for
-  DETR) were detected only as boats, vs 0 of 59 on validation. 6 of the 7 are "likely" (not
-  "clear") whales; by eye several are bright, compact, boat-like objects, one with a cast shadow
-  and two whale points on it, so some may be label errors. The other 21 of 28 misses are
-  whale-vs-water. Answers "would dropping the boat class help whales?": the evidence says the
-  limit is whale examples and label ambiguity, not competition from boats (not tested by
-  retraining).
+- **Whale-boat confusion is a minority of the misses:** of the 30 test whales Faster R-CNN did not
+  find (24 of 54 found), 7 had only a boat detection nearby, 2 were next to another whale that took
+  the detection, and 21 had no detection at all (DETR: 4, 2 and 24 of 30). On validation, 0 of 59
+  (DETR: 1) were boat only. 6 of the 7 are "likely" (not "clear") whales; by eye several are
+  bright, compact, boat-like objects, one with a cast shadow and two whale points on it, so some
+  may be label errors. Whether training without the boat class would help whales was not tested.
 - **Training randomness:** the same model varies ±0.05 test whale AP across seeds, and two
   same-seed runs on different machines differed by 0.08 val AP. Single-run comparisons (CNN vs
   DETR, weather augmentation) are within that noise.

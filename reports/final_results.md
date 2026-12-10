@@ -283,17 +283,20 @@ Paired single-seed test (seed 42 vs seed 42): whale AP +0.05 [−0.09, 0.17], re
 ### Whales detected as boats (Faster R-CNN, find cutoffs)
 
 Checks a teammate's idea that the boat class pulls whale learning off course. Each scored whale is
-put in one bin: a whale detection above the whale cutoff within 10 m ("found as whale"); else a
-boat detection above the boat cutoff within 10 m ("found only as boat"); else missed.
+put in one bin. "Found" uses the evaluation's one-to-one matching, so it equals the reported recall
+(24/54 = 0.44). The other bins describe what is within 10 m of each whale that was not found:
+a whale detection already credited to a neighboring whale ("shared"), only a boat detection
+("boat only"), or no detection above either cutoff ("nothing").
 
-| Model | Split | Whales | Found as whale | Found only as boat | Missed |
-|---|---|---|---|---|---|
-| Faster R-CNN | val | 59 | 29 | 0 | 30 |
-| Faster R-CNN | test | 54 | 26 | 7 | 21 |
-| DETR | val | 59 | 29 | 1 | 29 |
-| DETR | test | 54 | 26 | 4 | 24 |
+| Model | Split | Whales | Found | Not found: shared | Not found: boat only | Not found: nothing |
+|---|---|---|---|---|---|---|
+| Faster R-CNN | val | 59 | 27 | 2 | 0 | 30 |
+| Faster R-CNN | test | 54 | 24 | 2 | 7 | 21 |
+| DETR | val | 59 | 27 | 2 | 1 | 29 |
+| DETR | test | 54 | 24 | 2 | 4 | 24 |
 
-- No labeled boat is within 30 m of any test whale, so these aren't real boats next to whales.
+- The 7 Faster R-CNN boat-only whales come from 6 distinct boat detections (cases 2 and 3 share one).
+- No *labeled* boat is within 30 m of any test whale. An unlabeled boat is still possible.
 - The 7 Faster R-CNN cases span 6 location groups and 5 dates (not one scene); 6 of 7 are "likely"
   (certainty 1). Boat scores 0.20–0.97, whale scores ≤ 0.27.
 - By eye (appendix figure): most are bright, compact, boat-like objects. Cases 2–3 are **one**
@@ -301,9 +304,10 @@ boat detection above the boat cutoff within 10 m ("found only as boat"); else mi
   water), on a chip with 9 whale labels
   (`skysat/20220129_204113_ssc2_u0002_pansharpened_c3790_r3362`): a possible label error worth
   checking with HIMB.
-- Reading: the confusions are on ambiguous, boat-like objects, not whales the model failed to learn
-  because of boats. Removing the boat class would make these objects background-vs-whale calls,
-  not confident whales. Most misses (21 of 28) are whale-vs-water. Not tested by retraining.
+- Reading: most whales not found (21 of 30 for Faster R-CNN, 24 of 30 for DETR) have no detection
+  of either class nearby, so whale-boat confusion is not the main problem. The confused cases look
+  ambiguous and boat-like. This doesn't show what training without boats would do; that needs
+  retraining and wasn't tested.
 
 ![Whales detected as boats](figures/appendix_whales_as_boats.png)
 
