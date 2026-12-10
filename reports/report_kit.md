@@ -112,7 +112,13 @@ groups (500 resamples).
   RGB 0.46 ± 0.06 (3 runs), within run-to-run spread: no reliable gain. The 3 local NIR runs found
   more whales (recall 0.59 vs 0.36) at ~3x false alarms, but Joe's NIR run went the other way
   (recall 0.46, precision 0.68), so the operating-point shift isn't reliable either. His run
-  (val 0.49, test 0.55) is the best of 7 Faster R-CNN runs: a favorable draw.
+  (val 0.49, test 0.55) has the highest AP of the 10 full-data Faster R-CNN runs.
+- **First-layer control (fig 4).** The NIR model trains its first conv layer, the RGB model keeps it
+  frozen. So we also trained RGB with that layer unfrozen (3 seeds): test whale AP 0.50 ± 0.04, val
+  0.42 ± 0.02, recall 0.44 ± 0.02, 0.8 ± 0.5 false alarms/km². With this matched comparison, the
+  3 local NIR runs (test 0.49 ± 0.04, val 0.41 ± 0.02) show no AP gain. Unfreezing the layer does not
+  reproduce the local NIR runs' high recall and high false alarms, so it does not explain that
+  shift; Joe's NIR run doesn't show the shift, so we can't attribute it to the band either.
 
 **Ensemble (fig 5 bottom row, fig 8): a method comparison, not an ablation; report it with the
 main results.**
@@ -154,7 +160,7 @@ What the evaluation does *not* show (untested risks, label as such):
   clouds and edge effects).
 - Label reliability: single annotator, about half the whales "possibly"; "false alarms" may be
   missed whales, so precision is a lower bound.
-- Test reuse: the ensemble, NIR and seed runs were scored after the first test look (no settings
+- Test reuse: the ensemble, NIR, seed and first-layer control runs were scored after the first test look (no settings
   were tuned on test).
 - Boats: test boat AP is dominated by one marina with mostly unlabeled boats (216 of 240).
 
@@ -174,7 +180,7 @@ show) and the new input weights must be learned from 1,400 chips.
 - Code: repo branch `final-eval`. Notebooks `train_faster_rcnn`, `train_detr`,
   `evaluate_detectors`; shared code in `src/whaleboat/`; figure script
   `scripts/make_report_figures.py`.
-- Seeds: split/search/stretch 42; training seeds 42, 1, 2.
+- Seeds: split/search/stretch 42; training seeds 42, 1, 2 (RGB, RGB+NIR and the first-layer control).
 - Hardware: RTX 2060 Max-Q 6 GB, PyTorch 2.14.1; ~1 h per Faster R-CNN run, ~3 h per DETR run.
 - Attribution: Faster R-CNN (torchvision), Conditional DETR (Hugging Face / Microsoft), Optuna;
   the RGB+NIR input code is Joe Behrens's; training/evaluation pipeline adapted from Shea's ICS 605
@@ -203,9 +209,10 @@ similar share of whales but raises ~20x more false alarms.
 location groups (nested subsets), with tuned settings fixed. One run per point. Validation whale
 AP is still rising at 227 whales, with a large train-validation gap; boat AP is flat.
 
-**Fig 4 (`fig4_seed_spread.png`).** Whale AP of Faster R-CNN with RGB or RGB+NIR input over three
-training seeds (same split, data and settings), on validation (59 whales) and test (54 whales).
-Bars: mean. Diamond: an earlier RGB+NIR run with the same code and seed on another machine
+**Fig 4 (`fig4_seed_spread.png`).** Whale AP of Faster R-CNN over three training seeds (same split,
+data and settings), on validation (59 whales) and test (54 whales): RGB input, RGB with the first
+conv layer also trained (control: the RGB+NIR model always trains it), and RGB+NIR.
+Bars: mean ± SD. Diamond: an earlier RGB+NIR run with the same code and seed on another machine
 (val 0.49 vs 0.41 locally). Test AP varies by ±0.05 from training randomness alone.
 
 **Fig 5 (`fig5_paired_comparisons.png`).** Paired comparisons on the test split (54 whales), each

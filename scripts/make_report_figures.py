@@ -40,6 +40,7 @@ MAIN = {
 # Section 13: whale AP per training seed (val, test).
 SEEDS = {
     'RGB': {42: (0.442, 0.466), 1: (0.449, 0.512), 2: (0.434, 0.401)},
+    'RGB, first\nlayer trained': {42: (0.402, 0.463), 1: (0.434, 0.531), 2: (0.427, 0.512)},
     'RGB+NIR': {42: (0.409, 0.519), 1: (0.396, 0.441), 2: (0.426, 0.501)},
 }
 # Joe's RGB+NIR run (seed 42, other machine): section 13's 'other machine' row.
@@ -93,6 +94,7 @@ COLOR = {
     'Ensemble': '#00b894',
     'RGB+NIR': '#ee7fac',
     'RGB': '#257de0',
+    'RGB, first\nlayer trained': '#257de0',  # same input as RGB, so same hue; named on the axis
 }
 INK, INK2, GRID, BASE = '#191919', '#666666', '#e6e6e6', '#9c9c9c'
 
@@ -398,7 +400,8 @@ def fig_learning_curve():
 
 # ------------------------------------------------------------------ fig 4: seed spread
 def fig_seeds():
-    fig, axes = plt.subplots(1, 2, figsize=(6.2, 2.8), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0), sharey=True)
+    nir = list(SEEDS).index('RGB+NIR')
     for ax, idx, title in [
         (axes[0], 0, f'a) Validation ({VAL_WHALES} whales)'),
         (axes[1], 1, f'b) Test ({TEST_WHALES} whales)'),
@@ -417,18 +420,18 @@ def fig_seeds():
                 fontsize=7,
                 color=INK,
             )
-        ax.plot(1, JOE[idx], 'D', ms=6.5, mfc='white', mec=COLOR['RGB+NIR'], mew=1.6)
+        ax.plot(nir, JOE[idx], 'D', ms=6.5, mfc='white', mec=COLOR['RGB+NIR'], mew=1.6)
         ax.text(
-            1 - 0.12,
-            JOE[idx],
+            nir,
+            JOE[idx] + 0.014,
             'earlier run,\nother machine',
-            ha='right',
-            va='center',
+            ha='center',
+            va='bottom',
             fontsize=6.8,
             color=INK2,
         )
-        ax.set_xticks([0, 1], list(SEEDS))
-        ax.set_xlim(-0.5, 1.75)
+        ax.set_xticks(range(len(SEEDS)), list(SEEDS))
+        ax.set_xlim(-0.4, 2.85)
         ax.set_title(title, loc='left')
         ax.grid(axis='x', visible=False)
     axes[0].set_ylabel('whale AP (Faster R-CNN)')

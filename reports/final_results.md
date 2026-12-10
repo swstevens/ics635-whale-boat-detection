@@ -22,8 +22,8 @@ unchanged to test. Whales are the target class; boats are secondary.
    227 training whales with no plateau, and training AP stays far above validation (high
    variance).
 4. **NIR input does not improve whale AP** once training is repeated with 3 seeds (0.49 ± 0.04 vs
-   0.46 ± 0.06). It does consistently move the chosen operating point toward recall (more whales
-   found, ~3x the false alarms).
+   0.46 ± 0.06), nor against RGB with its first layer also trained (0.50 ± 0.04). The 3 local NIR
+   runs find more whales at ~3x the false alarms, but Joe's NIR run does not.
 5. **Training randomness alone moves test whale AP by about ±0.05.** Single-run differences
    smaller than that (Faster R-CNN vs DETR, weather augmentation on/off) are not evidence either
    way.
@@ -69,6 +69,8 @@ Selection metric: validation mean AP (whale + boat).
 **Variants (all reuse Faster R-CNN's split and tuned settings, no new search):**
 - **RGB+NIR**: 4th input channel, first-conv NIR weights copied from red (Joe's code). The NIR
   model trains its first conv layer; the RGB model keeps it frozen.
+- **First-layer control**: RGB input with the first conv layer trained (`TRAIN_CONV1=True`), so it
+  differs from RGB+NIR only in the input band. Seeds 42, 1, 2.
 - **Seed repeats**: training seeds 42, 1, 2 for RGB and RGB+NIR. The split and band stretch are
   unchanged; initialization, batch order and augmentation change.
 - **Learning curve**: 25 / 50 / 75 / 100% of training location groups (nested subsets).
@@ -119,16 +121,20 @@ One SkySat scene is ~65 km², so 1 false alarm/km² ≈ 65 per scene.
 | RGB+NIR | 42 | 0.409 | 0.519 | 0.59 | 0.33 | 3.77 |
 | RGB+NIR | 1 | 0.396 | 0.441 | 0.54 | 0.27 | 4.46 |
 | RGB+NIR | 2 | 0.426 | 0.501 | 0.63 | 0.39 | 3.09 |
+| RGB, first layer trained | 42 | 0.402 | 0.463 | 0.46 | 0.51 | 1.37 |
+| RGB, first layer trained | 1 | 0.434 | 0.531 | 0.43 | 0.74 | 0.46 |
+| RGB, first layer trained | 2 | 0.427 | 0.512 | 0.44 | 0.69 | 0.63 |
 
 | Mean ± SD (n=3) | Val whale AP | Test whale AP | Recall (find) | Precision (find) | FA/km² |
 |---|---|---|---|---|---|
 | RGB | 0.442 ± 0.008 | 0.460 ± 0.056 | 0.36 ± 0.08 | 0.55 ± 0.20 | 1.1 ± 0.8 |
 | RGB+NIR | 0.410 ± 0.015 | 0.487 ± 0.041 | 0.59 ± 0.05 | 0.33 ± 0.06 | 3.8 ± 0.7 |
+| RGB, first layer trained | 0.421 ± 0.017 | 0.502 ± 0.035 | 0.44 ± 0.02 | 0.65 ± 0.12 | 0.8 ± 0.5 |
 
 **Observations**
 - Test whale AP for the *same* RGB model spans 0.40–0.51 across seeds. Validation AP is far more
-  stable (±0.01). Test varies more because the find cutoff is set on only 59 validation whales,
-  and small shifts in where the cutoff lands move test recall and precision a lot.
+  stable (±0.01). Separately, the find cutoff is set on only 59 validation whales, and
+  small shifts in where it lands move test recall and precision a lot (AP uses no cutoff).
 - **This is the measured noise floor for every single-run comparison in the project.**
 
 ---
@@ -155,13 +161,21 @@ Paired single-seed test (seed 42 vs seed 42): whale AP +0.05 [−0.09, 0.17], re
   0.19), seed 42.
 - **Joe's run, re-evaluated here from his checkpoint** (his machine, same code, split, settings
   and seed 42 as the local `frcnn_rgbnir`): val whale AP 0.491, test 0.546, recall 0.46, precision
-  0.68, 0.69 false alarms/km² at the find cutoff. It is the best of all seven Faster R-CNN runs on
-  both splits, and unlike the local NIR runs it lands at a precise, low-false-alarm operating point.
+  0.68, 0.69 false alarms/km² at the find cutoff. It is the best whale AP of the ten full-data Faster R-CNN
+  runs on both splits, and unlike the local NIR runs it lands at a precise, low-false-alarm operating point.
 - **With all four NIR runs:** test whale AP 0.50 ± 0.05 vs RGB 0.46 ± 0.06, a gap smaller than the
-  run-to-run spread. Conclusion: no reliable NIR effect on AP *or* on the operating point; Joe's
-  run is a favorable draw. Same code and seed on two machines gave val 0.41 vs 0.49: GPU
+  run-to-run spread. Conclusion: no reliable NIR effect on AP *or* on the operating point.
+  Same code and seed on two machines gave val 0.41 vs 0.49: GPU
   nondeterminism and library versions make runs irreproducible across machines (Reproducibility).
   Still worth asking him whether it was his only run.
+- **First-layer control (2026-12-09).** RGB with the first conv layer trained, 3 seeds (section 4).
+  - Against plain RGB: test whale AP +0.04 on average (−0.003, +0.02, +0.11 by seed), val −0.02.
+    The splits disagree in direction, so there is no clear effect of training that layer on AP.
+  - Against RGB+NIR (the matched comparison): NIR − control is −0.015 test AP on average (+0.06,
+    −0.09, −0.01) and −0.01 val. No NIR gain in AP.
+  - Operating point: the control stays at recall 0.44 and 0.8 false alarms/km², far from the
+    local NIR runs (0.59 and 3.8). Training the layer does not explain that shift. Joe's NIR run
+    (0.46 and 0.69) looks like the control, so the band isn't shown to cause it either.
 - A plausible but untested explanation for the lack of gain: water absorbs NIR, so it helps
   only for surfaced animals, and the new first-layer weights must be learned from ~1,400 chips.
 
@@ -362,9 +376,11 @@ over glint or haze in the hard ones.
 7. **Distribution**: one region (West Maui), 2021–2023, mostly 2022/2023 captures. Nothing here
    tests other sites, seasons or sensors.
 8. **Test reuse**: the test split was first scored for Faster R-CNN and DETR on Nov 16; the
-   ensemble, NIR and seed runs were scored later. None was tuned on test (all settings and cutoffs
+   ensemble, NIR, seed and first-layer control runs were scored later. None was tuned on test (all settings and cutoffs
    come from validation), but the test set has been consulted more than once.
-9. **NIR confound**: the NIR model also trains its first conv layer.
+9. **NIR comparison**: the RGB model freezes its first conv layer and the NIR model trains it. The
+   first-layer control (section 5) removes this difference; three seeds still can't resolve AP
+   effects smaller than about ±0.05.
 
 ---
 
@@ -385,7 +401,7 @@ over glint or haze in the hard ones.
 
 1. **Headline model for the report**: Faster R-CNN (simplest, recall-first), or the ensemble
    (best AP, not conclusively better)?
-2. **How to frame NIR**: "no gain in AP; shifts toward recall"? Ask Joe whether his run was a
+2. **How to frame NIR**: "no reliable gain in AP, also against the first-layer control"? Ask Joe whether his run was a
    single run.
 3. **Single-seed DETR**: is it worth 2 DETR seed repeats (~3 h each locally) to firm up Faster
    R-CNN vs DETR and the weather ablation, or state it as a limitation? Recommendation: state it.
@@ -401,7 +417,7 @@ over glint or haze in the hard ones.
 - Branch `final-eval`. Notebooks: `notebooks/train_faster_rcnn.ipynb`, `notebooks/train_detr.ipynb`,
   `notebooks/evaluate_detectors.ipynb`. Shared code: `src/whaleboat/`.
 - Run folders (local, `checkpoints/`): `frcnn_main`, `frcnn_seed{1,2}`,
-  `frcnn_rgbnir{,_seed1,_seed2}`, `frcnn_frac{25,50,75}`, `detr_main`, `detr_noweather`. Each
+  `frcnn_rgbnir{,_seed1,_seed2}`, `frcnn_conv1{,_seed1,_seed2}`, `frcnn_frac{25,50,75}`, `detr_main`, `detr_noweather`. Each
   holds `run.json` (split, band stretch, params, seeds, history, validation metrics) and
   `detector.pt`.
 - Hardware: RTX 2060 Max-Q (6 GB), PyTorch 2.14.1; Faster R-CNN ~1 h, DETR ~3 h per final run.
