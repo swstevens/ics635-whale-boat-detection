@@ -35,6 +35,7 @@ class FasterRCNN(nn.Module):
         pretrained=True,
         detections_per_img=100,
         in_channels=3,
+        train_conv1=False,
     ):
         super().__init__()
         from torchvision.models.detection import (
@@ -87,6 +88,10 @@ class FasterRCNN(nn.Module):
             # Ensure conv1 stays trainable even when trainable_layers < 5
             new_conv.weight.requires_grad = True
             self.model.backbone.body.conv1 = new_conv
+        elif train_conv1:
+            # Control for the NIR comparison: the 4-band model always trains its first conv layer
+            # (above), so this trains RGB's too, leaving the input as the only difference.
+            self.model.backbone.body.conv1.weight.requires_grad = True
 
         # Same 3 aspect ratios per location as COCO, so the pretrained RPN head still fits.
         self.model.rpn.anchor_generator = anchors
@@ -228,6 +233,7 @@ def build_detector(kind, img_size, params, pretrained=True, detr_checkpoint=None
             trainable_layers=params.get('trainable_layers', 3),
             pretrained=pretrained,
             in_channels=in_channels,
+            train_conv1=params.get('train_conv1', False),
         )
     if kind == 'detr':
         kw = {'checkpoint': detr_checkpoint} if detr_checkpoint else {}
