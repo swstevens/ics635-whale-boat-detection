@@ -21,6 +21,7 @@ numpy
 matplotlib
 scikit-learn
 rasterio
+scipy                  # mask -> box conversion in train_chip_detector.ipynb
 
 # scripts/ that build the SkySat chips (uv: `uv sync --group data`)
 pyshp

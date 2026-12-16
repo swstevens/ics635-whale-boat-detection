@@ -99,6 +99,9 @@ operating cutoff is set for recall, and its false alarms per km² are reported.
    models with a majority-class and a logistic-regression baseline on the test split (used
    once), with group-bootstrap confidence intervals, PR/ROC curves, calibration, error analysis
    by date and weather, failure examples and an ablation table across runs.
+5. **Detect (optional).** Run `notebooks/train_chip_detector.ipynb`. It fine-tunes Conditional DETR
+   to draw whale and boat boxes, labels each chip from its boxes, and reports scores on the same test
+   chips as the classifier. It's much slower than the classifiers, so use a GPU if you can.
 
 **Splits.** `SPLIT_MODE = 'group'` (default) keeps chips from the same day whose footprints
 overlap in one split, so the same boat or patch of water can't be in train and test.
@@ -123,6 +126,7 @@ lines), catches unused imports and undefined names, and sorts imports.
 │   ├── train_detr.ipynb             detection: Conditional DETR (same steps)
 │   ├── evaluate_detectors.ipynb     detection: test results, conditions, attention, ablation
 │   ├── train_chip_classifier.ipynb  classifier: trains the three models, saves a run folder
+│   ├── train_chip_detector.ipynb    classifier: Conditional DETR boxes -> chip labels
 │   └── evaluate_models.ipynb        classifier: baselines, test metrics, error analysis
 ├── src/whaleboat/     shared code: chips, splits, detection labels/scoring, models, metrics
 ├── scripts/           build, crop, describe and quality-check the SkySat chips
